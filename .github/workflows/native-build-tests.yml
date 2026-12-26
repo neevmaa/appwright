@@ -1,0 +1,20 @@
+name: Native project regression tests
+on:
+  push:
+    paths:
+      - 'host/EditRunKit/Sources/EditRunKit/NativeBuild/**'
+      - 'scripts/native-build/**'
+      - '.github/workflows/native-build-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - name: Validate the native build manifest contract
+        run: |
+          swiftc -swift-version 5 host/EditRunKit/Sources/EditRunKit/NativeBuild/NativeBuildManifest.swift scripts/native-build/ManifestTests.swift -o /tmp/native-manifest-tests
+          /tmp/native-manifest-tests

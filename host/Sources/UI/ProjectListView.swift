@@ -249,6 +249,7 @@ struct ProjectListView: View {
     @State private var isShowingAgentPrompt = false
     @State private var agentPromptSeed = ""
     @State private var importRequest: ImportRequest?
+    @State private var showsNativeBuild = false
     @Environment(RuntimeServices.self) private var runtime
 
     var body: some View {
@@ -302,6 +303,7 @@ struct ProjectListView: View {
                                             request: $importRequest, onImported: didImport,
                                             gitHubSeed: env.scenario?.importDemo?.gitHubText ?? ""))
         .task { await runImportDemo() }
+        .sheet(isPresented: $showsNativeBuild) { NativeBuildSheet() }
         .sheet(isPresented: $isShowingNewProject) {
             NewProjectSheet(initialTemplate: env.scenario?.picksTemplate ?? .blank, onCreate: create)
         }
@@ -343,6 +345,7 @@ struct ProjectListView: View {
     @ViewBuilder private var importItems: some View {
         Button("Import Zip…", systemImage: "doc.zipper") { importRequest = .zip }
         Button("Import from GitHub…", systemImage: "arrow.down.circle") { importRequest = .gitHub }
+        Button("Compile Native Project Folder…", systemImage: "hammer") { showsNativeBuild = true }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

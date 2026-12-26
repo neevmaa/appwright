@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "appName": "NativeTest",
+  "executableName": "NativeTest",
+  "bundleIdentifier": "com.example.nativeproject",
+  "version": "1.0",
+  "buildNumber": "1",
+  "sdkVersion": "27.3",
+  "minimumOS": "17.0",
+  "swiftLanguageVersion": 5,
+  "swiftSources": ["App.swift"],
+  "nativeSources": [],
+  "nativeObjects": [],
+  "bridgingHeader": null,
+  "headerSearchPaths": [],
+  "staticLibraries": [],
+  "xcframeworks": [],
+  "systemFrameworks": ["SwiftUI", "Foundation"],
+  "weakSystemFrameworks": [],
+  "systemLibraries": [],
+  "resources": [],
+  "infoPlist": "Info.plist"
+}
