@@ -345,7 +345,7 @@ struct ProjectListView: View {
     @ViewBuilder private var importItems: some View {
         Button("Import Zip…", systemImage: "doc.zipper") { importRequest = .zip }
         Button("Import from GitHub…", systemImage: "arrow.down.circle") { importRequest = .gitHub }
-        Button("Compile Native Project Folder…", systemImage: "hammer") { showsNativeBuild = true }
+        Button("Compile Native Project (ZIP or Folder)…", systemImage: "hammer") { showsNativeBuild = true }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

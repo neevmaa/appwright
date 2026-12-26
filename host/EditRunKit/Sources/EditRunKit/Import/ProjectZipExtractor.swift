@@ -50,11 +50,14 @@ public enum ProjectZipExtractor {
         guard size.intValue <= limits.maxCompressedBytes else { throw .archiveTooLarge }
         let reader: ZipReader
         do {
-            reader = try ZipReader(url: zip, limits: .init(maxEntries: limits.maxEntries, maxDirectoryBytes: limits.maxCompressedBytes))
+            reader = try ZipReader(url: zip, limits: .init(maxEntries: limits.maxEntries, maxDirectoryBytes: min(limits.maxCompressedBytes, limits.maxDirectoryBytes ?? limits.maxCompressedBytes)))
         } catch {
             throw map(error, entry: zip.lastPathComponent)
         }
         let planned = try plan(reader.entries.filter { UntrustedText.isUsablePath($0.name) })
+        if let limit = limits.maxEntryBytes, let oversize = planned.first(where: { $0.entry.size > limit }) {
+            throw .extractedTooLarge(oversize.entry.name)
+        }
         guard !fm.fileExists(atPath: destination.path) else { throw .writeFailed(String(localized: "the destination already exists", bundle: .module)) }
         let temp = destination.deletingLastPathComponent()
             .appendingPathComponent(".\(destination.lastPathComponent).tmp-\(UUID().uuidString)")
