@@ -22,7 +22,7 @@ jobs:
       - name: Fetch checksum-pinned upstream device toolchain
         run: bash scripts/fetch-deps.sh --device
       - name: Compile physical-device compiler IPA
-        run: bash scripts/build-device-ipa.sh 1.0.0 --dev --build 61
+        run: bash scripts/build-device-ipa.sh 1.0.0 --dev
       - name: Preserve the verified IPA
         run: |
           ipa=$(find work/dist -maxdepth 1 -name '*.ipa' -print -quit)
