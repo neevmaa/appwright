@@ -20,3 +20,5 @@ jobs:
           /tmp/native-manifest-tests
       - name: Parse native device UI and compiler source
         run: swiftc -frontend -parse host/Sources/NativeBuild/NativeFolderBuilder.swift host/Sources/UI/NativeBuildSheet.swift
+      - name: Verify Midiverse project preparation on synthetic files
+        run: python3 scripts/native-build/test_prepare_midiverse.py
