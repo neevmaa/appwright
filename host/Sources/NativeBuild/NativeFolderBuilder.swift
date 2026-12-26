@@ -3,7 +3,7 @@ import EditRunKit
 import ToolchainKit
 
 /// Pure device build path. No process spawning, JIT, guest launch, simulator, or signing credentials.
-/// Native objects are accepted as build inputs; this first integration uses the existing Swift frontend.
+/// Compile Swift and C-family translation units in-process, or link supplied device objects.
 struct NativeFolderBuilder: Sendable {
     let paths: BuildPaths
     init(paths: BuildPaths = .live()) { self.paths = paths }
@@ -22,10 +22,9 @@ struct NativeFolderBuilder: Sendable {
         progress("Checking project files…")
         let plan = try NativeBuildPlan.read(root: root)
         let m = plan.manifest
-        // Do not silently discard any C-family implementation. The separately extended Clang frontend
-        // is not present in the upstream prebuilt ToolchainKit; require a matching native object for each source.
-        guard plan.nativeSources.isEmpty || plan.nativeSources.count == plan.objects.count else {
-            throw NativeBuildError.unsupported("Native source compilation requires an extended Clang toolchain. Until then supply one device arm64 .o for each native source.")
+        // Source and prebuilt objects are mutually exclusive until the manifest records a per-object mapping.
+        guard plan.nativeSources.isEmpty || plan.objects.isEmpty else {
+            throw NativeBuildError.invalid("choose native source compilation or supplied device objects, not both")
         }
         guard paths.isSDKInstalled(version: m.sdkVersion) else {
             throw NativeBuildError.failed("Download the iOS \(m.sdkVersion) SDK in Settings > Signing & Runtime > iOS SDK first.")
@@ -44,6 +43,20 @@ struct NativeFolderBuilder: Sendable {
                                                   projectSDK: m.sdkVersion, moduleCache: moduleCache,
                                                   compilerID: ToolchainInfo.swiftVersion)
         let frameworkParents = Array(Set(plan.frameworks.map { $0.directory.deletingLastPathComponent().path })).sorted()
+        var nativeObjects = plan.objects.map(\.path)
+        for (index, source) in plan.nativeSources.enumerated() {
+            let object = job.appendingPathComponent("native-\(index).o")
+            let args = try NativeClangArguments.make(source: source, output: object, triple: env.triple, sdk: env.sdk,
+                                                       resourceDir: env.resourceDir, minOS: env.minOS, sdkVersion: env.sdkVersion,
+                                                       moduleCache: env.moduleCachePath, includes: plan.headerDirectories.map(\.path),
+                                                       frameworkParents: frameworkParents)
+            progress("Compiling \(source.lastPathComponent)…")
+            let compiled = Runner.stage("Native Clang", args: args, logURL: log, log: progress) { argc, argv, path in
+                otc_clang_cc1(argc, argv, path)
+            }
+            guard compiled.exitCode == 0 else { throw failure("Native source \(source.lastPathComponent)", log: log) }
+            nativeObjects.append(object.path)
+        }
         var swift = ["-c"] + plan.swiftSources.map(\.path)
         swift += ["-target", env.triple, "-sdk", env.sdk, "-resource-dir", env.resourceDir,
                   "-module-name", m.executableName, "-O", "-swift-version", String(m.swiftLanguageVersion),
@@ -58,7 +71,7 @@ struct NativeFolderBuilder: Sendable {
             otc_frontend(argc, argv, path)
         }
         guard compile.exitCode == 0 else { throw failure("Swift compilation", log: log) }
-        var link = BuildArgs.link(objects: [swiftObject.path] + plan.objects.map(\.path) + plan.libraries.map(\.path), output: output.path, env: env)
+        var link = BuildArgs.link(objects: [swiftObject.path] + nativeObjects + plan.libraries.map(\.path), output: output.path, env: env)
         var extra: [String] = []
         for parent in frameworkParents { extra += ["-F", parent] }
         for framework in plan.frameworks { extra += ["-framework", framework.name] }
@@ -111,6 +124,7 @@ struct NativeFolderBuilder: Sendable {
         try ZipWriter.write(entries, to: ipa, limits: limits)
         // The independent .ipa is the deliverable. Keep only the build log and IPA, not duplicate 600 MB bundles.
         try? fm.removeItem(at: app); try? fm.removeItem(at: swiftObject); try? fm.removeItem(at: output)
+        for object in nativeObjects where object.hasPrefix(job.path + "/") { try? fm.removeItem(atPath: object) }
         return ipa
     }
 

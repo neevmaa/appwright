@@ -1,6 +1,6 @@
 # Appwright — native compiler fork
 
-This is an independent fork developing a device-only native project build mode for large Swift/Objective-C applications and their binary dependencies. See [development status and format](docs/native-project-build.md). The original Appwright workflows remain available; the new mode is experimental pending device verification.
+This is an independent fork developing a device-only native project build mode for large Swift/Objective-C applications and their binary dependencies. See [development status and format](docs/native-project-build.md). The original Appwright workflows remain available; the new mode is experimental pending device verification. This native-clang branch adds the Clang source compilation entry point and requires rebuilding ToolchainKit.
 
 Appwright builds SwiftUI apps on your iPhone. You write Swift in the editor, Appwright compiles it on the device with the real Swift compiler, and the result runs as its own app. An optional AI agent can write, build and fix the code for you.
 

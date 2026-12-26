@@ -12,6 +12,9 @@ extern "C" {
 /// argv: the arguments that follow `swift-frontend -frontend` (e.g. "-c", ...).
 int otc_frontend(int argc, const char *const *argv, const char *logPath);
 
+/// argv: clang -cc1 arguments (no -cc1/argv[0]); emits one device object in-process.
+int otc_clang_cc1(int argc, const char *const *argv, const char *logPath);
+
 /// argv: ld64-style arguments (no argv[0]); runs lld's Mach-O driver.
 int otc_link(int argc, const char *const *argv, const char *logPath);
 

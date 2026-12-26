@@ -16,7 +16,7 @@ jobs:
       - run: swift --version
       - name: Validate the native build manifest contract
         run: |
-          swiftc -swift-version 5 host/EditRunKit/Sources/EditRunKit/NativeBuild/NativeBuildManifest.swift scripts/native-build/ManifestTests.swift -o /tmp/native-manifest-tests
+          swiftc -swift-version 5 host/EditRunKit/Sources/EditRunKit/NativeBuild/NativeBuildManifest.swift host/EditRunKit/Sources/EditRunKit/NativeBuild/NativeClangArguments.swift scripts/native-build/ManifestTests.swift -o /tmp/native-manifest-tests
           /tmp/native-manifest-tests
       - name: Parse native device UI and compiler source
         run: swiftc -frontend -parse host/Sources/NativeBuild/NativeFolderBuilder.swift host/Sources/UI/NativeBuildSheet.swift

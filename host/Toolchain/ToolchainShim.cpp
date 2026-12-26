@@ -1,6 +1,14 @@
 // In-process bridge: swift::performFrontend and lld::lldMain (Mach-O only).
 #include "ToolchainShim.h"
 
+#include "clang/CodeGen/ObjectFilePCHContainerWriter.h"
+#include "clang/Serialization/ObjectFilePCHContainerReader.h"
+#include "clang/Frontend/CompilerInstance.h"
+#include "clang/Frontend/CompilerInvocation.h"
+#include "clang/Frontend/TextDiagnosticBuffer.h"
+#include "clang/FrontendTool/Utils.h"
+#include "llvm/Support/TargetSelect.h"
+#include "llvm/Support/VirtualFileSystem.h"
 #include "lld/Common/Driver.h"
 #include "swift/Basic/InitializeSwiftModules.h"
 #include "swift/FrontendTool/FrontendTool.h"
@@ -96,6 +104,35 @@ int frontendMain(llvm::ArrayRef<const char *> args) {
                                 reinterpret_cast<void *>(&frontendMain));
 }
 
+// Like the pinned Clang cc1_main, but no process driver, plugins, JIT, global fatal-handler replacement,
+// exit(), or cached replay. The caller constructs a fixed, object-emission-only argument vector.
+int clangMain(llvm::ArrayRef<const char *> args) {
+  static std::once_flag targetsOnce;
+  std::call_once(targetsOnce, [] {
+    llvm::InitializeAllTargets();
+    llvm::InitializeAllTargetMCs();
+    llvm::InitializeAllAsmPrinters();
+    llvm::InitializeAllAsmParsers();
+  });
+  auto pch = std::make_shared<clang::PCHContainerOperations>();
+  pch->registerWriter(std::make_unique<clang::ObjectFilePCHContainerWriter>());
+  pch->registerReader(std::make_unique<clang::ObjectFilePCHContainerReader>());
+  auto ids = clang::DiagnosticIDs::create();
+  clang::DiagnosticOptions options;
+  auto *buffer = new clang::TextDiagnosticBuffer;
+  clang::DiagnosticsEngine diagnostics(ids, options, buffer);
+  auto invocation = std::make_shared<clang::CompilerInvocation>();
+  bool valid = clang::CompilerInvocation::CreateFromArgs(*invocation, args, diagnostics, "clang");
+  clang::CompilerInstance instance(std::move(invocation), std::move(pch));
+  instance.createVirtualFileSystem(llvm::vfs::getRealFileSystem(), buffer);
+  instance.createDiagnostics();
+  if (!instance.hasDiagnostics()) return 1;
+  buffer->FlushDiagnostics(instance.getDiagnostics());
+  bool success = valid && clang::ExecuteCompilerInvocation(&instance);
+  instance.getDiagnosticClient().finish();
+  return success && !instance.getDiagnostics().hasErrorOccurred() ? 0 : 1;
+}
+
 int linkMain(llvm::ArrayRef<const char *> args) {
   std::vector<const char *> full{"ld64.lld"};
   full.insert(full.end(), args.begin(), args.end());
@@ -150,6 +187,10 @@ int runTool(ToolFn fn, int argc, const char *const *argv, const char *logPath) {
 extern "C" int otc_frontend(int argc, const char *const *argv,
                             const char *logPath) {
   return runTool(frontendMain, argc, argv, logPath);
+}
+
+extern "C" int otc_clang_cc1(int argc, const char *const *argv, const char *logPath) {
+  return runTool(clangMain, argc, argv, logPath);
 }
 
 extern "C" int otc_link(int argc, const char *const *argv,

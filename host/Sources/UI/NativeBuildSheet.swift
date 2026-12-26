@@ -28,7 +28,7 @@ struct NativeBuildSheet: View {
                     if let error { Text(error).font(.caption.monospaced()).foregroundStyle(.red).textSelection(.enabled) }
                 }
                 Section("Native Build Inputs") {
-                    Text("Use a manifest to preserve paths, libraries, device XCFrameworks and large resources. The current toolchain requires precompiled native object files for Objective-C/C/C++. Asset catalogs must be converted to their compiled files.")
+                    Text("Use a manifest to preserve paths, libraries, device XCFrameworks and large resources. The extended toolchain compiles Objective-C/C/C++ locally or accepts precompiled iPhone object files. Asset catalogs must be converted to their compiled files.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }

@@ -46,6 +46,9 @@ import Foundation
         let good = try plan(json)
         precondition(good.frameworks.count == 1 && good.frameworks[0].binary.path.contains("/ios-arm64/"))
         precondition(good.swiftSources.count == 1 && good.objects.count == 1 && good.resources[0].destination == "NativeAssets")
+        let clang = try NativeClangArguments.make(source: good.nativeSources[0], output: root.appendingPathComponent("Bridge.o"), triple: "arm64-apple-ios17.0", sdk: "/sdk", resourceDir: "/resources", minOS: "17.0", sdkVersion: "27.3", moduleCache: "/cache", includes: ["/include"], frameworkParents: ["/frameworks"])
+        precondition(clang.contains("-emit-obj") && clang.contains("objective-c") && clang.contains("-fobjc-arc") && clang.contains("arm64-apple-ios17.0"))
+        precondition(!clang.contains("-load") && !clang.contains("-fplugin"))
         let original = json
         json["sdkVersion"] = "26.5"; try fails(json); json = original
         json["minimumOS"] = "28.0"; try fails(json); json = original

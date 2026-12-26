@@ -49,7 +49,11 @@ package_variant() {
     -I "$SRC/llvm-project/lld/include" \
     "$ROOT/host/Toolchain/ToolchainShim.cpp" -o "$W/ToolchainShim.o"
 
-  { link_inputs "$B/swift" swift-frontend; link_inputs "$B/llvm" lld; } |
+  { link_inputs "$B/swift" swift-frontend; link_inputs "$B/llvm" lld;
+    # Clang object emitter needs the native frontend, codegen and its static dependencies, not a spawned driver.
+    link_inputs "$B/llvm" clang | grep -E '\.a$';
+    printf '%s\n' "$B/llvm/lib/libclangFrontendTool.a";
+  } |
     awk '!seen[$0]++' > "$W/inputs.txt"
   # The executables' own main() objects must not come along.
   grep -vE '/driver(\.cpp)?\.o$|/lld\.cpp\.o$|/lld-driver\.cpp\.o$' "$W/inputs.txt" > "$W/inputs.lib.txt"
