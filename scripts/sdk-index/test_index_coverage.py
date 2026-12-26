@@ -89,6 +89,16 @@ class IndexCoverageTests(unittest.TestCase):
                     with self.subTest(index=index.name, module=module, path=rel):
                         self.assertTrue(rel in paths, f"{index.name} lacks {rel}")
 
+    def test_native_cpp_runtime_and_headers_from_27_3(self):
+        for index in SDK_INDEXES:
+            if tuple(int(x) for x in index.stem.removeprefix("iphoneos-").split(".")) < (27, 3):
+                continue
+            files = {e["path"] for e in json.loads(index.read_text())["entries"] if e["kind"] == "file"}
+            for rel in ("usr/lib/libc++.tbd", "usr/lib/libc++.1.tbd", "usr/lib/libc++abi.tbd",
+                        "usr/include/c++/v1/vector", "usr/include/c++/v1/mutex", "usr/include/c++/v1/exception"):
+                with self.subTest(index=index.name, path=rel):
+                    self.assertIn(rel, files)
+
     def test_every_autolinked_library_has_its_stub(self):
         for index in SDK_INDEXES:
             paths = index_paths(index)

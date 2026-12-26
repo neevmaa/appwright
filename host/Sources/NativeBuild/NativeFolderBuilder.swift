@@ -43,6 +43,16 @@ struct NativeFolderBuilder: Sendable {
         let env = try paths.toolchain.environment(platform: .device, minOS: m.minimumOS, sdkVersion: m.sdkVersion,
                                                   projectSDK: m.sdkVersion, moduleCache: moduleCache,
                                                   compilerID: ToolchainInfo.swiftVersion)
+        // The linker must see the actual SDK runtime stubs before compiling a large project.
+        // C++ static archives can generate thousands of unresolved ABI symbols otherwise.
+        if m.systemLibraries.contains("c++") || m.systemLibraries.contains("c++abi") {
+            let sdkLib = URL(fileURLWithPath: env.sdk).appendingPathComponent("usr/lib")
+            for name in ["libc++.tbd", "libc++abi.tbd"] {
+                guard fm.fileExists(atPath: sdkLib.appendingPathComponent(name).path) else {
+                    throw NativeBuildError.failed("iOS \(m.sdkVersion) SDK lacks \(name). Update the SDK in Settings > Signing & Runtime > iOS SDK.")
+                }
+            }
+        }
         let frameworkParents = Array(Set(plan.frameworks.map { $0.directory.deletingLastPathComponent().path })).sorted()
         var swift = ["-c"] + plan.swiftSources.map(\.path)
         swift += ["-target", env.triple, "-sdk", env.sdk, "-resource-dir", env.resourceDir,

@@ -41,3 +41,7 @@ usr/lib/libz*.tbd
 usr/lib/libsqlite3*.tbd
 usr/lib/libicucore.tbd
 usr/lib/libate.tbd
+
+# Native projects can link C/C++ libraries and import the Apple C++ headers.
+usr/lib/*.tbd
+usr/include/c++/v1/*
