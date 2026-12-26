@@ -1,0 +1,39 @@
+name: Compile Appwright device IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify pinned toolchain build (guest SDK 27.3 is downloaded separately)
+        run: |
+          xcodebuild -version
+          test "$(xcodebuild -version | awk '/Build version/{print $3}')" = 27B52
+      - name: Install required packaging tools only
+        run: |
+          command -v zstd || brew install zstd
+          command -v xcodegen || brew install xcodegen
+      - name: Fetch checksum-pinned upstream device toolchain
+        run: bash scripts/fetch-deps.sh --device
+      - name: Compile physical-device compiler IPA
+        run: bash scripts/build-device-ipa.sh 1.0.0 --dev --build 61
+      - name: Preserve the verified IPA
+        run: |
+          ipa=$(find work/dist -maxdepth 1 -name '*.ipa' -print -quit)
+          test -n "$ipa"
+          mkdir -p output
+          cp "$ipa" output/Appwright.ipa
+          cd output
+          shasum -a 256 Appwright.ipa > Appwright.ipa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Appwright-device
+          path: output/
+          if-no-files-found: error
+          retention-days: 1

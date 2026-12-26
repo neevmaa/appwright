@@ -24,7 +24,7 @@ struct NativeFolderBuilder: Sendable {
         let m = plan.manifest
         // Do not silently discard any C-family implementation. The separately extended Clang frontend
         // is not present in the upstream prebuilt ToolchainKit; require a matching native object for each source.
-        guard plan.nativeSources.count == plan.objects.count || plan.nativeSources.isEmpty else {
+        guard plan.nativeSources.isEmpty || plan.nativeSources.count == plan.objects.count else {
             throw NativeBuildError.unsupported("Native source compilation requires an extended Clang toolchain. Until then supply one device arm64 .o for each native source.")
         }
         guard paths.isSDKInstalled(version: m.sdkVersion) else {
